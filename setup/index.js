@@ -106,9 +106,9 @@ function printTitle(title) {
   config.set('ANONYMOUS_SEARCH_ENABLED', anonymousSearchEnabled);
   console.log(`Is Anonymous LDAP search enabled? ${anonymousSearchEnabled ? 'yes' : 'no'}`);
 
-  // If anonymous search is not enabled, ask for LDAP bind user credentials if they aren't set already
+  // If anonymous search is not enabled, or bind credentials are preferred over it, ask for LDAP bind user credentials if they aren't set already
   if (
-    !anonymousSearchEnabled &&
+    (!anonymousSearchEnabled || config.get('LDAP_PREFER_BIND_CREDENTIALS')) &&
     (!config.get('LDAP_BIND_USER') || !await secureStorage.get(secureStorage.keys.LDAP_BIND_PASSWORD))
   ) {
     const ldapBindUser = await input({
