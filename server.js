@@ -93,9 +93,12 @@ async function startup({
     }
   }
 
-  if (!config.get('ANONYMOUS_SEARCH_ENABLED')) {
+  if (config.get('LDAP_PREFER_BIND_CREDENTIALS') || !config.get('ANONYMOUS_SEARCH_ENABLED')) {
     if (!config.get('LDAP_BIND_USER') || !await storageGet(secureStorage.keys.LDAP_BIND_PASSWORD)) {
-      throwImproperInstallError('Anonymous LDAP search is not enabled, and LDAP bind user or password is not set');
+      const reason = config.get('LDAP_PREFER_BIND_CREDENTIALS')
+        ? 'LDAP_PREFER_BIND_CREDENTIALS is set'
+        : 'Anonymous LDAP search is not enabled';
+      throwImproperInstallError(`${reason}, and LDAP bind user or password is not set`);
     }
   }
 

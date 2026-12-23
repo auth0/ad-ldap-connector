@@ -280,6 +280,20 @@ describe('Config', () => {
       expect(parsed).to.include.keys('LDAP_URL', 'PORT');
     });
 
+    it('keeps LDAP_PREFER_BIND_CREDENTIALS', async () => {
+      const fsMock = makeFsMock();
+      const config = new Config({
+        fsModule: fsMock,
+        nconfModule: makeNconfMock({ fileStore: { LDAP_PREFER_BIND_CREDENTIALS: true } }),
+        processModule: makeProcessMock(),
+      });
+
+      await config.save();
+
+      const written = Object.values(fsMock._written)[0];
+      expect(JSON.parse(written)).to.deep.equal({ LDAP_PREFER_BIND_CREDENTIALS: true });
+    });
+
     it('does not write keys absent from the file store', async () => {
       const fsMock = makeFsMock();
       const config = new Config({

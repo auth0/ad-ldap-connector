@@ -64,4 +64,49 @@ describe('lib/ldap initialize()', function () {
       expect(secureStorageStoreCalls).to.have.length(0);
     });
   });
+
+  describe('bind credentials used by the connection', function () {
+    async function getBinds(values) {
+      const binds = [];
+      Object.assign(mockConfig.values, { LDAP_URL: 'ldap://localhost', LDAP_BIND_USER: 'cn=admin' }, values);
+      const ldap = proxyquire('../lib/ldap', {
+        './config': mockConfig,
+        './secureStorage': mockSecureStorage,
+        ldapjs: {
+          createClient: () => ({
+            on: () => {},
+            search: () => {},
+            bind: (user, password, callback) => {
+              binds.push([user, password]);
+              // complete the initial bind only, so the heartbeat's bind is recorded and then stops
+              if (binds.length === 1) callback();
+            },
+          })
+        },
+        './exit': () => {},
+        cb: (fn) => ({ timeout: () => fn }),
+        https: { globalAgent: { options: {} } },
+        dns: {},
+      });
+      await ldap.initialize();
+      ldap.client;
+      return binds;
+    }
+
+    // initial bind followed by the heartbeat's bind
+    const adminBinds = [['cn=admin', 'keychain-password'], ['cn=admin', 'keychain-password']];
+
+    it('should use bind credentials when anonymous search is disabled', async function () {
+      expect(await getBinds({ ANONYMOUS_SEARCH_ENABLED: false })).to.deep.equal(adminBinds);
+    });
+
+    it('should bind anonymously when anonymous search is enabled', async function () {
+      expect(await getBinds({ ANONYMOUS_SEARCH_ENABLED: true })).to.deep.equal([['', '']]);
+    });
+
+    it('should use bind credentials over anonymous search when LDAP_PREFER_BIND_CREDENTIALS is set', async function () {
+      const binds = await getBinds({ ANONYMOUS_SEARCH_ENABLED: true, LDAP_PREFER_BIND_CREDENTIALS: true });
+      expect(binds).to.deep.equal(adminBinds);
+    });
+  });
 });

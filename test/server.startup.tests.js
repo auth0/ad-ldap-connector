@@ -113,6 +113,24 @@ describe('server.js startup — scaffold and basic LDAP connectivity', function 
     await startup(makeStartupMocks());
   });
 
+  it('exits when LDAP_PREFER_BIND_CREDENTIALS is set without a bind password, even with anonymous search', async function () {
+    const originalExit = process.exit;
+    config.set('ANONYMOUS_SEARCH_ENABLED', true);
+    config.set('LDAP_PREFER_BIND_CREDENTIALS', true);
+    process.exit = (code) => { throw new Error(`exit ${code}`); };
+    let error;
+    try {
+      await startup({ ...makeStartupMocks(), storageGet: async () => null });
+    } catch (err) {
+      error = err;
+    } finally {
+      process.exit = originalExit;
+      config.clear('ANONYMOUS_SEARCH_ENABLED');
+      config.clear('LDAP_PREFER_BIND_CREDENTIALS');
+    }
+    expect(error && error.message).to.equal('exit 1');
+  });
+
   it('tells the signing key module that the provisioning ticket ran, after the initial setup', async function () {
     const order = [];
     const mocks = makeStartupMocks({ markTicketAttempt: () => order.push('marked') });
